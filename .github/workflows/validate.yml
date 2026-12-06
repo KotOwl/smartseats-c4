@@ -1,0 +1,31 @@
+name: Structurizr validate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pull structurizr/structurizr
+        run: docker pull structurizr/structurizr
+
+      - name: Validate workspace.dsl
+        run: >
+          docker run --rm -v "${{ github.workspace }}":/usr/local/structurizr
+          structurizr/structurizr validate -workspace /usr/local/structurizr/workspace.dsl
+
+      - name: Export PlantUML and Mermaid
+        run: |
+          docker run --rm -v "${{ github.workspace }}":/usr/local/structurizr structurizr/structurizr export -workspace /usr/local/structurizr/workspace.dsl -format plantuml/c4plantuml -output /usr/local/structurizr/export/plantuml
+          docker run --rm -v "${{ github.workspace }}":/usr/local/structurizr structurizr/structurizr export -workspace /usr/local/structurizr/workspace.dsl -format mermaid -output /usr/local/structurizr/export/mermaid
+          ls -R export
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: structurizr-export
+          path: export
