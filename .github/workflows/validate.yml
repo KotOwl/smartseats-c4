@@ -22,6 +22,7 @@ jobs:
       - name: Check that validate rejects a broken file
         run: |
           mkdir -p /tmp/broken
+          cp -r docs /tmp/broken/
           sed 's/api -> db "Читає й записує дані в транзакціях"/api -> nosuch "Помилка для перевірки"/' workspace.dsl > /tmp/broken/workspace.dsl
           if docker run --rm -v /tmp/broken:/usr/local/structurizr structurizr/structurizr validate -workspace /usr/local/structurizr/workspace.dsl; then
             echo "validate did not report the broken file"; exit 1
@@ -31,6 +32,7 @@ jobs:
       - name: Export PlantUML and Mermaid
         run: |
           mkdir -p export/plantuml export/mermaid
+          chmod -R a+rwx export
           docker run --rm -v "${{ github.workspace }}":/usr/local/structurizr structurizr/structurizr export -workspace /usr/local/structurizr/workspace.dsl -format plantuml/c4plantuml -output /usr/local/structurizr/export/plantuml
           docker run --rm -v "${{ github.workspace }}":/usr/local/structurizr structurizr/structurizr export -workspace /usr/local/structurizr/workspace.dsl -format mermaid -output /usr/local/structurizr/export/mermaid
           ls -R export
