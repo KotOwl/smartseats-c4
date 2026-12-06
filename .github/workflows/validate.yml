@@ -9,18 +9,28 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Pull structurizr/structurizr
         run: docker pull structurizr/structurizr
 
       - name: Validate workspace.dsl
-        run: >
-          docker run --rm -v "${{ github.workspace }}":/usr/local/structurizr
-          structurizr/structurizr validate -workspace /usr/local/structurizr/workspace.dsl
+        run: |
+          docker run --rm -v "${{ github.workspace }}":/usr/local/structurizr structurizr/structurizr validate -workspace /usr/local/structurizr/workspace.dsl
+          echo "workspace.dsl: OK"
+
+      - name: Check that validate rejects a broken file
+        run: |
+          mkdir -p /tmp/broken
+          sed 's/api -> db "Читає й записує дані в транзакціях"/api -> nosuch "Помилка для перевірки"/' workspace.dsl > /tmp/broken/workspace.dsl
+          if docker run --rm -v /tmp/broken:/usr/local/structurizr structurizr/structurizr validate -workspace /usr/local/structurizr/workspace.dsl; then
+            echo "validate did not report the broken file"; exit 1
+          fi
+          echo "broken file rejected as expected"
 
       - name: Export PlantUML and Mermaid
         run: |
+          mkdir -p export/plantuml export/mermaid
           docker run --rm -v "${{ github.workspace }}":/usr/local/structurizr structurizr/structurizr export -workspace /usr/local/structurizr/workspace.dsl -format plantuml/c4plantuml -output /usr/local/structurizr/export/plantuml
           docker run --rm -v "${{ github.workspace }}":/usr/local/structurizr structurizr/structurizr export -workspace /usr/local/structurizr/workspace.dsl -format mermaid -output /usr/local/structurizr/export/mermaid
           ls -R export
